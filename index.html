@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Control de LED + Distancia</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #1e293b; color: white; }
+    .valor { font-size: 3rem; margin-top: 20px; }
+    button { margin-top: 30px; font-size: 1.2rem; padding: 10px 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Distancia en tiempo real</h1>
+  <div class="valor" id="distancia">-- cm</div>
+  <div id="hora"></div>
+  <button id="ledBtn">Encender LED</button>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+    const firebaseConfig = {
+    apiKey: "AIzaSyCqURD0QfQta6L3Fmu0-xi7iBteOf5Hr1A",
+  authDomain: "sensor-c97ca.firebaseapp.com",
+  databaseURL: "https://sensor-c97ca-default-rtdb.firebaseio.com",
+  projectId: "sensor-c97ca",
+  storageBucket: "sensor-c97ca.firebasestorage.app",
+  messagingSenderId: "1051748373807",
+  appId: "1:1051748373807:web:6b0e2db3487695e53abdda",
+  measurementId: "G-T6NK0VJVVP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const ledBtn = document.getElementById("ledBtn");
+    let ledEncendido = false;
+
+    // Escuchar cambios de distancia
+    onValue(ref(db, "/sensors/ultrasonico"), (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        document.getElementById("distancia").textContent = data.distancia_cm + " cm";
+        document.getElementById("hora").textContent = "Última actualización: " + new Date(data.ts).toLocaleTimeString();
+      }
+    });
+
+    // Escuchar estado del LED
+    onValue(ref(db, "/actuadores/led"), (snapshot) => {
+      const estado = snapshot.val();
+      ledEncendido = estado === 1;
+      ledBtn.textContent = ledEncendido ? "Apagar LED" : "Encender LED";
+    });
+
+    // Botón para encender/apagar LED
+    ledBtn.addEventListener("click", () => {
+      set(ref(db, "/actuadores/led"), ledEncendido ? 0 : 1);
+    });
+  </script>
+</body>
+</html>
